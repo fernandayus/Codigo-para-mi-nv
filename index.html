@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso Intencional</title>
+    <style>
+        /* Reset básico */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+        }
+
+        /* --- PANTALLA MATRIX ("TE AMO") --- */
+        #matrix-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            z-index: 10;
+            display: block;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        /* Botón de cerrar (X) */
+        #close-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #ff3377;
+            border: 2px solid #ff3377;
+            border-radius: 50%;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 51, 119, 0.5);
+        }
+
+        #close-btn:hover {
+            background: #ff3377;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255, 51, 119, 0.9);
+            transform: scale(1.1);
+        }
+
+        /* --- PANTALLA DE MENSAJE FINAL --- */
+        #message-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #1a000d 0%, #000000 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.5s ease-in-out;
+            z-index: 1;
+        }
+
+        #message-screen.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .card {
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 51, 119, 0.2);
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(255, 51, 119, 0.1);
+            backdrop-filter: blur(10px);
+            animation: fadeInCard 2s ease-in-out;
+        }
+
+        .card p {
+            color: #fff;
+            font-size: 1.35rem;
+            line-height: 1.8;
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .card .highlight {
+            color: #ff4d88;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 77, 136, 0.4);
+        }
+
+        .heart-icon {
+            display: block;
+            margin-top: 25px;
+            font-size: 2rem;
+            color: #ff3377;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Animaciones */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); text-shadow: 0 0 15px #ff3377; }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes fadeInCard {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <button id="close-btn" title="Cancelar">X</button>
+
+    <div id="matrix-screen">
+        <canvas id="matrixCanvas"></canvas>
+    </div>
+
+    <div id="message-screen">
+        <div class="card">
+            <p>
+                Pensar en ti es mi forma favorita de abrazarte a la distancia. Le doy gracias a la vida por haberte cruzado en mi camino, porque contigo descubrí lo que es querer con todos los sentidos. <span class="highlight">Eres mi hoy, mi mañana y mi lugar seguro.</span>
+            </p>
+            <span class="heart-icon">❤️</span>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN DEL EFECTO MATRIX ---
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Ajustar el canvas al tamaño de la pantalla
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Texto que caerá
+        const text = "TE AMO";
+        const fontSize = 14;
+        // Calcular cuántas columnas caben en la pantalla
+        const columns = Math.floor(canvas.width / fontSize) + 1;
+        
+        // Array para guardar la posición Y de cada columna
+        const rainDrops = Array(columns).fill(1);
+
+        function drawMatrix() {
+            // Fondo semitransparente negro para hacer el efecto de arrastre (fado)
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Estilo del texto (Color rosa neón brillante)
+            ctx.fillStyle = '#ff3377';
+            ctx.font = 'bold ' + fontSize + 'px Courier New';
+
+            // Dibujar los caracteres
+            for (let i = 0; i < rainDrops.length; i++) {
+                // Alterna un poco el brillo o el tono aleatoriamente para darle dinamismo
+                ctx.fillStyle = Math.random() > 0.98 ? '#fff' : '#ff3377'; 
+
+                // X es la posición de la columna, Y es la posición de la gota
+                const x = i * fontSize;
+                const y = rainDrops[i] * fontSize;
+
+                ctx.fillText(text, x, y);
+
+                // Si llega al final de la pantalla, reinicia al azar arriba
+                if (y > canvas.height && Math.random() > 0.975) {
+                    rainDrops[i] = 0;
+                }
+                
+                // Mover la gota hacia abajo
+                rainDrops[i]++;
+            }
+        }
+
+        // Ejecutar la animación a ~30 FPS
+        const matrixInterval = setInterval(drawMatrix, 35);
+
+
+        // --- LÓGICA DEL BOTÓN CANCELAR (X) ---
+        const closeBtn = document.getElementById('close-btn');
+        const matrixScreen = document.getElementById('matrix-screen');
+        const messageScreen = document.getElementById('message-screen');
+
+        closeBtn.addEventListener('click', () => {
+            // Detener la animación de Matrix para ahorrar recursos
+            clearInterval(matrixInterval);
+            
+            // Ocultar la pantalla de código y el botón
+            matrixScreen.style.display = 'none';
+            closeBtn.style.display = 'none';
+            
+            // Mostrar la pantalla romántica con la transición suave
+            messageScreen.classList.add('visible');
+        });
+    </script>
+</body>
+</html>
